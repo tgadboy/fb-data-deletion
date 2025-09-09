@@ -10,7 +10,7 @@ app.use(bodyParser.urlencoded({ extended: false }));
 app.use(bodyParser.json());
 
 // Секрет твоего Facebook приложения (найдёшь в Meta Developers)
-const APP_SECRET = 'ВАШ_APP_SECRET'; 
+const APP_SECRET = '33241493a33830480bd50c7759027834'; 
 
 // POST endpoint для Facebook
 app.post('/delete', (req, res) => {
