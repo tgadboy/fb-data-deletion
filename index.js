@@ -1,23 +1,80 @@
-const express = require("express");
-const bodyParser = require("body-parser");
+const express = require('express');
+const bodyParser = require('body-parser');
+const crypto = require('crypto');
 
 const app = express();
-app.use(bodyParser.json());
-app.use(bodyParser.urlencoded({ extended: true }));
-
-app.post("/delete", (req, res) => {
-  const confirmationCode = "abc123";
-  const statusUrl = "https://your-domain.railway.app/status/" + confirmationCode;
-
-  res.json({
-    url: statusUrl,
-    confirmation_code: confirmationCode,
-  });
-});
-
-app.get("/status/:code", (req, res) => {
-  res.send(`Ваш запрос на удаление данных с кодом ${req.params.code} обрабатывается.`);
-});
-
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+
+// Чтобы Express мог читать application/x-www-form-urlencoded (Facebook присылает так)
+app.use(bodyParser.urlencoded({ extended: false }));
+app.use(bodyParser.json());
+
+// Секрет твоего Facebook приложения (найдёшь в Meta Developers)
+const APP_SECRET = 'ВАШ_APP_SECRET'; 
+
+// POST endpoint для Facebook
+app.post('/delete', (req, res) => {
+    const signed_request = req.body.signed_request;
+
+    if (!signed_request) {
+        return res.status(400).send({ error: 'No signed_request provided' });
+    }
+
+    const data = parseSignedRequest(signed_request, APP_SECRET);
+    if (!data) {
+        return res.status(400).send({ error: 'Invalid signature' });
+    }
+
+    const user_id = data.user_id;
+
+    // Генерируем уникальный confirmation_code
+    const confirmation_code = crypto.randomBytes(8).toString('hex');
+
+    // URL для проверки статуса удаления
+    const status_url = `https://${req.headers.host}/status/${confirmation_code}`;
+
+    // Здесь можно добавить логику удаления данных пользователя из базы
+    console.log(`Удаляем данные пользователя: ${user_id}`);
+
+    // Возвращаем валидный JSON Facebook
+    res.status(200).json({
+        url: status_url,
+        confirmation_code: confirmation_code
+    });
+});
+
+// Страница статуса удаления (можно открыть в браузере)
+app.get('/status/:code', (req, res) => {
+    const code = req.params.code;
+    res.send(`Статус удаления данных для запроса: ${code}`);
+});
+
+// Запуск сервера
+app.listen(PORT, () => {
+    console.log(`Server running on port ${PORT}`);
+});
+
+// Функция для проверки подписи Facebook
+function parseSignedRequest(signed_request, secret) {
+    const [encoded_sig, payload] = signed_request.split('.');
+    const sig = base64UrlDecode(encoded_sig);
+    const data = JSON.parse(base64UrlDecode(payload));
+
+    const expected_sig = crypto
+        .createHmac('sha256', secret)
+        .update(payload)
+        .digest();
+
+    if (sig.toString() !== expected_sig.toString()) {
+        console.error('Bad Signed JSON signature!');
+        return null;
+    }
+
+    return data;
+}
+
+// Декодирование base64 url
+function base64UrlDecode(str) {
+    str = str.replace(/-/g, '+').replace(/_/g, '/');
+    return Buffer.from(str, 'base64');
+}
