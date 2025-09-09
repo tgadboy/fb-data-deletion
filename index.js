@@ -14,18 +14,22 @@ const APP_SECRET = '33241493a33830480bd50c7759027834';
 
 // POST endpoint для Facebook
 app.post('/delete', (req, res) => {
-    const signed_request = req.body.signed_request;
+    let user_id = "123456"; // временный ID для теста
 
-    if (!signed_request) {
-        return res.status(400).send({ error: 'No signed_request provided' });
-    }
+    // Генерируем уникальный confirmation_code
+    const confirmation_code = crypto.randomBytes(8).toString('hex');
 
-    const data = parseSignedRequest(signed_request, APP_SECRET);
-    if (!data) {
-        return res.status(400).send({ error: 'Invalid signature' });
-    }
+    // URL для проверки статуса удаления
+    const status_url = `http://${req.headers.host}/status/${confirmation_code}`;
 
-    const user_id = data.user_id;
+    console.log(`Удаляем данные пользователя: ${user_id}`);
+
+    // Возвращаем JSON Facebook
+    res.status(200).json({
+    url: status_url,
+    confirmation_code: confirmation_code
+    });
+
 
     // Генерируем уникальный confirmation_code
     const confirmation_code = crypto.randomBytes(8).toString('hex');
