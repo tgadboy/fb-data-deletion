@@ -5,35 +5,26 @@ const crypto = require('crypto');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// Разрешаем Express читать POST данные
 app.use(bodyParser.urlencoded({ extended: false }));
 app.use(bodyParser.json());
 
-// Секрет вашего Facebook приложения
-const APP_SECRET = '33241493a33830480bd50c7759027834'; // <-- замените на ваш секрет
-
 // POST endpoint для удаления данных
 app.post('/delete', (req, res) => {
-    // Для теста пропускаем проверку подписи
-    let user_id = "123456"; // временный ID для теста
+    // Временный вариант для теста: пропускаем parseSignedRequest
+    let user_id = "123456"; // фиктивный ID
 
-    // Генерируем уникальный код подтверждения
-    const test_confirmation_code = crypto.randomBytes(8).toString('hex');
+    const confirmation_code = crypto.randomBytes(8).toString('hex');
+    const status_url = `http://${req.headers.host}/status/${confirmation_code}`;
 
-    // URL для проверки статуса удаления
-    const status_url = `https://${req.headers.host}/status/${test_confirmation_code}`;
-
-    // Логируем процесс (можно позже удалить)
     console.log(`Удаляем данные пользователя: ${user_id}`);
 
-    // Возвращаем JSON Facebook
     res.status(200).json({
         url: status_url,
-        confirmation_code: test_confirmation_code
+        confirmation_code: confirmation_code
     });
 });
 
-// Страница для проверки статуса удаления
+// Проверка статуса удаления
 app.get('/status/:code', (req, res) => {
     const code = req.params.code;
     res.send(`Статус удаления данных для запроса: ${code}`);
